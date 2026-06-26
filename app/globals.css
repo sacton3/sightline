@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  /* Neutrals */
+  --color-ink-900: #16181d;
+  --color-ink-700: #3a3f4a;
+  --color-ink-500: #6b7280;
+  --color-ink-300: #d6d9e0;
+  --color-ink-100: #f1f2f6;
+  --color-surface: #f6f7f9;
+  --color-border: #e9ebf0;
+  --color-border-subtle: #e2e4ea;
+  --color-text-tertiary: #9aa0ad;
+  --color-banner: #0e0f13;
+
+  /* Brand — Indigo */
+  --color-indigo-700: #2a2899;
+  --color-indigo-600: #3b38c9;
+  --color-indigo-50: #ececfb;
+
+  /* Condition — Good */
+  --color-good: #1f9d55;
+  --color-good-tint: #e7f4ec;
+
+  /* Condition — Fair */
+  --color-fair: #c98a00;
+  --color-fair-tint: #fbf1d6;
+
+  /* Condition — Poor */
+  --color-poor: #e2680f;
+  --color-poor-tint: #fbe7d6;
+
+  /* Condition — Damaged */
+  --color-damaged: #d02c2c;
+  --color-damaged-tint: #f7dede;
+
+  /* Typography */
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-serif: "Source Serif 4", Georgia, serif;
+
+  /* Radius */
+  --radius-pill: 999px;
+  --radius-btn: 14px;
+  --radius-card: 13px;
+  --radius-chip: 999px;
+  --radius-photo: 11px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(16, 18, 29, 0.05);
+  --shadow-cta: 0 12px 24px -10px #3b38c9;
+  --shadow-condition-good: 0 8px 18px -8px #1f9d55;
+  --shadow-condition-fair: 0 8px 18px -8px #c98a00;
+  --shadow-condition-poor: 0 8px 18px -8px #e2680f;
+  --shadow-condition-damaged: 0 8px 18px -8px #d02c2c;
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface);
+    color: var(--color-ink-900);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Photo placeholder */
+  .photo-placeholder {
+    background: repeating-linear-gradient(
+      135deg,
+      #e6e8ee 0 11px,
+      #f1f2f6 11px 22px
+    );
+  }
+}
+
+@layer utilities {
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  .font-sans {
+    font-family: var(--font-sans);
+  }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: white; }
+}

@@ -1,1 +1,158 @@
-# sightline
+# Sightline Web App
+
+Web authoring + review + report surface for the Sightline property inspection platform. The field Android app is a separate project and out of scope here.
+
+## Running
+
+```bash
+pnpm install
+pnpm dev       # http://localhost:3000
+pnpm build     # production build
+```
+
+---
+
+## Token System
+
+Design tokens are defined in two places that stay in sync:
+
+| Layer | File | Purpose |
+|---|---|---|
+| CSS variables + Tailwind theme | `app/globals.css` → `@theme {}` | Source of truth; defines `--color-ink-900`, `--color-indigo-600`, etc. |
+| Usage in components | `className="bg-indigo-600 text-ink-900 rounded-btn shadow-cta"` | Tailwind v4 generates utilities from `@theme` variables automatically |
+
+**Rule: never hardcode hex values in components.** Reference the token class (e.g. `bg-indigo-600`) or CSS variable (`var(--color-indigo-600)`). Inline styles are acceptable only for dynamic values (e.g. condition color derived at runtime).
+
+### Key token namespaces
+
+- `ink-{900,700,500,300,100}` — neutral grays
+- `indigo-{700,600,50}` — brand accent; used for CTAs, links, active states
+- `good / fair / poor / damaged` (+ `-tint` variants) — condition scale; deliberately distinct from indigo so a condition badge never reads as a UI control
+- `surface`, `border`, `border-subtle` — backgrounds and dividers
+- `banner` (`#0e0f13`) — totals bar background
+- `rounded-{pill,btn,card,chip,photo}` — radius tokens
+- `shadow-{card,cta,condition-{good,fair,poor,damaged}}` — shadow tokens
+
+### Typography rules
+
+| Family | Variable | Use |
+|---|---|---|
+| Hanken Grotesk | `--font-sans` (default) | All interface text |
+| IBM Plex Mono | `--font-mono` | **All data values** — IDs, prices, counts, dates, codes |
+| Source Serif 4 | `--font-serif` | **Report document only** — never in the app UI |
+
+---
+
+## Data-Layer Seam
+
+The mock data layer lives in `lib/data/index.ts`. Every function is async and returns typed domain objects:
+
+```ts
+// How to call it (same interface for real and mock):
+const inspection = await getInspection("insp-01");
+```
+
+**To swap in a real backend**, replace the function bodies in `lib/data/index.ts` with:
+- `fetch()` calls to a REST API, or
+- Prisma/Drizzle queries, or
+- tRPC procedure calls
+
+The TypeScript types in `lib/domain/` act as the contract between the data layer and the UI. The Zod schemas in that same directory can be used to validate API responses at the boundary.
+
+Seed data (one org, two users, two inspections, one full template) lives in `lib/data/seed.ts` — purely for local development.
+
+`// TODO(backend):` markers appear at every seam that needs a real implementation.
+
+---
+
+## Open Questions (marked `// TODO(open-question):` in code)
+
+1. **Condition-set scope** — Currently `ConditionSet` is scoped per-org (one set per workspace). Should individual templates be able to override the org set? If so, `ConditionSet` needs a `templateId` discriminant and resolution logic.
+
+2. **Polymorphic assignee** — Inspections currently have `inspectorId` and `administratorId` (both `string | null`, pointing to User IDs). Should teams be assignable to these slots? If yes, the domain model needs a discriminated union (`{ type: "user"; userId: string } | { type: "team"; teamId: string }`) and the UI needs a team picker.
+
+3. **Backend hosting** — No API routes are wired. The natural fork:
+   - **Separate API service** (REST or GraphQL): add `app/api/` route handlers, update `lib/data/` to `fetch()`.
+   - **Server Actions** (Next.js): move mutations into `"use server"` functions, keep data layer as-is.
+   - **tRPC**: add a router in `server/`, update `lib/data/` to call procedures.
+
+4. **Photo storage** — `InspectionItem.photos[]` is currently an array of strings (placeholders). Real photo capture from the Android app needs a storage backend (S3/GCS) and a sync protocol. The web app only needs to display photos, not upload them.
+
+5. **Auth** — `getCurrentUser()` and `getCurrentOrg()` return seed data. Wire in a session provider (NextAuth, Clerk, etc.) and replace these calls.
+
+---
+
+## File Tree
+
+```
+app/
+  page.tsx                         Landing / marketing page
+  layout.tsx                       Root layout (fonts, CSS)
+  (marketing)/                     Route group for future marketing sub-pages
+  app/
+    layout.tsx                     App shell: sidebar nav + org/user switcher
+    page.tsx                       Dashboard: recent inspections, stats
+    templates/
+      page.tsx                     Template list
+      [templateId]/
+        page.tsx                   ← loads data
+        TemplateEditor.tsx         ★ DEEP: room/item/repair tree editor
+    properties/
+      page.tsx                     Property list (stub)
+    inspections/
+      page.tsx                     Inspection list with status + mode badges
+      [inspectionId]/
+        review/
+          page.tsx                 ← loads data
+          OfficeReview.tsx         ★ DEEP: repair selection, totals bar, mark-official gate
+        report/
+          page.tsx                 ← loads data
+          ReportDocument.tsx       ★ DEEP: serif report, tenant/office copy toggle, print
+
+components/
+  ui/
+    Button.tsx                     Primary / secondary / ghost / danger variants
+    Card.tsx                       White card with shadow-card
+    Badge.tsx                      Status + deploy-mode pills
+    Avatar.tsx                     Initials avatar
+    RadioList.tsx                  Styled radio group (repair selection)
+    SegmentedControl.tsx           Unit-type / mode selector
+    ProgressBar.tsx                Stacked condition bar
+  condition/
+    ConditionDot.tsx               11px colored dot
+    ConditionBadge.tsx             Pill with dot + label + optional action
+    ConditionSelector.tsx          4-button condition picker (Good/Fair/Poor/Damaged)
+  report/                          (reserved for report-specific sub-components)
+
+lib/
+  domain/
+    index.ts                       Re-exports all types + schemas
+    organization.ts                Org, Team
+    user.ts                        User
+    condition.ts                   ConditionRating, ConditionSet, CANONICAL_CONDITIONS
+    template.ts                    Template → Room → Item → RepairOption
+    property.ts                    Property
+    inspection.ts                  Inspection, InspectionItem, DeployMode, InspectionStatus
+    report.ts                      Report, ReportType, reportTypeFromInspectionType()
+    helpers.ts                     isItemFinished(), inspectionReadyForOfficial(), calculateInspectionTotal()
+  data/
+    seed.ts                        Seed org, users, properties, templates, inspections, report
+    index.ts                       Mock async data layer — THE BACKEND SEAM
+  format/
+    index.ts                       formatMoney(), formatDate(), generateItemCode()
+
+styles/
+  (see app/globals.css)
+```
+
+### Deep vs Stubbed
+
+| Screen | Depth |
+|---|---|
+| Template Editor | **Deep** — full room/item/repair tree, editable names, price inputs, add/remove, wear-&-tear locked |
+| Office Review | **Deep** — items grouped by room, repair selection with RadioList, unfinished-items gate, totals bar, mark-official |
+| Report Document | **Deep** — serif card, meta block, condition stats + bar, itemized entries, charges table, certification + signatures, tenant/office toggle, print CSS |
+| Dashboard | Functional — stats, recent inspections table, nav |
+| Inspections list | Functional — table with status + mode badges, links to review + report |
+| Template list | Functional — list with room/item counts |
+| Properties list | Stub — read-only list |
