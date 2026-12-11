@@ -1,6 +1,8 @@
 # Sightline Web App
 
-Web authoring + review + report surface for the Sightline property inspection platform. The field Android app is a separate project and out of scope here.
+Web authoring + review + report surface for the Sightline property inspection platform, plus **Sightline Field**, the Android app inspectors use on site (`mobile/` + `android/`, see [Field App (Android)](#field-app-android)).
+
+**Download the APK:** [`dist/sightline-field.apk`](dist/sightline-field.apk) · **Product overview:** [`docs/Sightline-Field-Overview.pdf`](docs/Sightline-Field-Overview.pdf)
 
 ## Running
 
@@ -156,3 +158,46 @@ styles/
 | Inspections list | Functional — table with status + mode badges, links to review + report |
 | Template list | Functional — list with room/item counts |
 | Properties list | Stub — read-only list |
+
+---
+
+## Field App (Android)
+
+Sightline Field is the on-site companion to this web app. It's an offline-first React UI (`mobile/`) packaged in a thin native Android shell (`android/`). It shares this repo's domain model and seed data (`lib/domain`, `lib/data/seed.ts`, `lib/format`) directly, so business rules such as `isItemFinished`, `inspectionReadyForOfficial`, `calculateInspectionTotal` and item-code generation are the same on web and mobile.
+
+### What it does
+
+| Screen | Purpose |
+|---|---|
+| Onboarding | 4-step intro + pick the inspecting user |
+| Inspections (home) | Status counters (in field / to review / official), search, progress rings, condition bars |
+| New inspection | Property (or add one), type (move-out / move-in / periodic), template, on-site vs workflow, date, inspector/admin |
+| Capture | Room list with per-item condition dots → item screen: 2×2 condition picker, repair options (move-out), camera/gallery photos, notes with quick tags, next/prev through every item code |
+| Office review | Mobile port of `OfficeReview`: unfinished-items gate, repair selection grouped by room, room subtotals, totals banner, mark official / reopen |
+| Report | Serif report (chargeback / move-in baseline / photo documentation), tenant/office copy toggle, condition summary, photos, charges table, **finger signatures** for inspector + tenant, print / save as PDF, share summary, mark sent |
+| Properties | List + add property |
+| Templates | List + mobile editor (rename items, edit abbreviations and prices, add/remove repairs and items, duplicate). Wear & tear stays locked |
+| Settings | Switch user, storage stats, condition legend, reset demo data |
+
+### How the gaps were filled
+
+- **Persistence:** workspace state goes to `localStorage` and photos (downscaled to 1280px JPEG) to IndexedDB. Every mutation goes through `mobile/src/store.tsx`, which acts as the sync seam (`TODO(backend)`).
+- **Photo capture** (open question 4): `<input type=file capture>` is wired natively to the system camera (via a tiny `PhotoProvider`) or the gallery. No CAMERA permission is needed.
+- **Tenant signature capture** (`TODO(backend)` in `report.ts`): canvas signature pad, stored per report.
+- **PDF export:** Android's print framework (`WebView.createPrintDocumentAdapter`), so "Save as PDF" works out of the box.
+- **Charge rules:** only move-out produces charges. Move-in/periodic items and "Good" ratings default to *Wear & tear, no charge*, so they count as finished.
+- **On-site vs workflow:** on-site inspectors pick repairs in the field and can go straight to official. In workflow mode, repair choice is optional in the field and finished in office review.
+
+### Building
+
+```bash
+# Debian/Ubuntu toolchain (no Gradle / Android Studio needed)
+sudo apt install android-sdk-platform-23 android-sdk-build-tools dalvik-exchange apksigner zipalign default-jdk
+./android/build.sh          # builds mobile/ with Vite, then the signed APK → dist/sightline-field.apk
+```
+
+`build.sh` also works with a regular Android SDK (`ANDROID_HOME`) and prefers `d8` when it's there. To develop the UI in a browser, run `cd mobile && npm install && npm run dev`.
+
+Install: `adb install dist/sightline-field.apk`, or copy the file to a phone and allow "install unknown apps". minSdk 23 (Android 6.0), targetSdk 34.
+
+**Signing:** the build signs with a local *development* keystore (`android/keystore/sightline-dev.jks`, generated on first build and git-ignored). For store releases, pass `KEYSTORE=… KS_PASS=… KS_ALIAS=…`. An APK signed with a different key can't be installed over an existing one; uninstall first.

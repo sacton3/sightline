@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@import "@fontsource/hanken-grotesk/latin-400.css";
+@import "@fontsource/hanken-grotesk/latin-500.css";
+@import "@fontsource/hanken-grotesk/latin-600.css";
+@import "@fontsource/hanken-grotesk/latin-700.css";
+@import "@fontsource/hanken-grotesk/latin-800.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+@import "@fontsource/source-serif-4/latin-400.css";
+@import "@fontsource/source-serif-4/latin-600.css";
+@import "@fontsource/source-serif-4/latin-700.css";
+@import "@fontsource/source-serif-4/latin-400-italic.css";
+
+/* Tokens mirror app/globals.css in the web app — keep in sync. */
+@theme {
+  --color-ink-900: #16181d;
+  --color-ink-700: #3a3f4a;
+  --color-ink-500: #6b7280;
+  --color-ink-300: #d6d9e0;
+  --color-ink-100: #f1f2f6;
+  --color-surface: #f6f7f9;
+  --color-border: #e9ebf0;
+  --color-border-subtle: #e2e4ea;
+  --color-text-tertiary: #9aa0ad;
+  --color-banner: #0e0f13;
+
+  --color-indigo-700: #2a2899;
+  --color-indigo-600: #3b38c9;
+  --color-indigo-50: #ececfb;
+
+  --color-good: #1f9d55;
+  --color-good-tint: #e7f4ec;
+  --color-fair: #c98a00;
+  --color-fair-tint: #fbf1d6;
+  --color-poor: #e2680f;
+  --color-poor-tint: #fbe7d6;
+  --color-damaged: #d02c2c;
+  --color-damaged-tint: #f7dede;
+
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-serif: "Source Serif 4", Georgia, serif;
+
+  --radius-pill: 999px;
+  --radius-btn: 14px;
+  --radius-card: 13px;
+  --radius-chip: 999px;
+  --radius-photo: 11px;
+
+  --shadow-card: 0 1px 3px rgba(16, 18, 29, 0.05);
+  --shadow-cta: 0 12px 24px -10px #3b38c9;
+  --shadow-sheet: 0 -12px 40px -12px rgba(16, 18, 29, 0.25);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface);
+    color: var(--color-ink-900);
+    font-size: 15px;
+    line-height: 1.45;
+    overscroll-behavior: none;
+    user-select: none;
+  }
+  input, textarea, select { user-select: text; font: inherit; }
+  button { cursor: pointer; }
+  .photo-placeholder {
+    background: repeating-linear-gradient(135deg, #e6e8ee 0 11px, #f1f2f6 11px 22px);
+  }
+}
+
+@layer utilities {
+  .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .tap { transition: transform .08s ease, background-color .15s ease; }
+  .tap:active { transform: scale(0.97); }
+}
+
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+.anim-up { animation: sheet-up .22s ease-out both; }
+.anim-fade { animation: fade-in .18s ease-out both; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .print-flat { box-shadow: none !important; border: none !important; margin: 0 !important; }
+}

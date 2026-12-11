@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts.bak
+# Android build intermediates
+android/build/
+android/keystore/*.jks
+mobile/dist/
+android/app/src/main/assets/www/
